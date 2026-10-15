@@ -137,6 +137,51 @@ needed (plain HTTP on LAN).
   confirmed talking to the API directly in the backend log
   (`POST /api/groups/seeders/foods 200`).
 
+## Dated log (more)
+
+- **2026-10-14 (post-reboot 1)** — User rebooted the frame; ADB + Tasker
+  restored Wi-Fi ADB within 130 s (`sys.boot_completed=1` on first probe).
+- **2026-10-14 (lawnchair crash found)** — Lawnchair **15.0.0 Beta 3**
+  (`app.lawnchair`) fails to start: `java.lang.RuntimeException: Unable to
+  start activity LawnchairLauncher` caused by
+  `Resources$NotFoundException: Resource ID #0x7f0706f0` from
+  `WindowManagerProxy.estimateWindowBounds` →
+  `LawnchairWindowManagerProxy.estimateInternalDisplayBounds` →
+  `DisplayController.<init>`. 15 beta 3 wants an AOSP dimension present on
+  Android 9+ QuickSettings/system-UI theme (undocumented ID that the
+  Frameo/stock-Android-8.1 launcher framework does not have), so it crashes
+  at first frame. (The household's own photo-frame-dashboard recorded
+  Lawnchair 15 B3 working on *their Skylight* — that frame is Android 12, not 8.1.)
+- **2026-10-14 (recovery applied)** — Rolled back Lawnchair to the pre-Quickstep
+  release **1.2.0.1884** (`ch.deletescape.lawnchair`, package namespace from the
+  2017-2018 era): minSdk 21, targetSdk 27 (matching this frame). Downloaded
+  from `LawnchairLauncher/lawnchair` release tag `1.2.0.1884`,
+  SHA-256 47525c98210fe738414ec2d77d170a51f0ced55ed624499ae2ab9cf804d4865d
+  (minSdk verified via aapt). `adb install -r` → "Success". The 15 beta 3 was
+  uninstalled. Tried enabling the stock `com.android.launcher3` as a fai-safety
+  measure via `su -c 'pm enable'` (it was disabled — `pm enable` via shell
+  required root because of "Shell cannot change component state"): `su` IS
+  available (`/system/xbin/su`); enabled to enabled=1, but
+  `cmd package set-home-activity` still refuses: "Component ... cannot be home
+  on user 0" — the OEM manifest does not declare the OEM launcher as a HOME
+  target, so Launcher3 stays disabled-for-HOME. Then set Home to Lawnchair 1.2.0
+  (`cmd package set-home-activity ch.deletescape.lawnchair/.Launcher`) → Success;
+  `resolve-activity` confirms ch.deletescape.lawnchair. Afterwards, pressed
+  Home; `logcat -b crash` (after buffer clear) reported **0 new FATAL entries**.
+- **2026-10-14 (rebuild direction)** — A self-owned APK off the user's
+  `ap0ught/lawnchair` (16-dev) fork collapses before reaching - because the fork
+  does not even contain a compiled APK — only source (and targets Android 16).
+  For a genuinely 8.1-compatible Lawnchair, one would either (a) build the
+  v12.x lineage (2022 `v12.1.0-alpha-*`, also Quickstep-laden, possibly the
+  same resource clash on user vs. system resources), or more reliably
+  (b) switch to a non-Quickstep launcher constructed via the per-device OEM
+  LegalGL-everything, or (c) copy the Actions workflows from upstream (per
+  the user) onto an 8.1-targeted gitops (and minSdk ≤ 27 + sign w/ a keystore
+  from `~/.android/debug.keystore` or a fresh one). Not performed tonight.
+- **2026-10-14** — The user queried the currently-installed launchers (probe
+  via `am start -a MAIN -c HOME` resolve-activity). We added 1.2.0. Post-reboot
+  home is ch.deletescape.lawnchair.Launcher.
+
 ## Status table
 
 | Item | Status |
